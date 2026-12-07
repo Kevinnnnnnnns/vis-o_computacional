@@ -1,0 +1,29 @@
+{
+  "confidence_threshold": 0.45,
+  "indeterminate_threshold": 0.25,
+  "iou_threshold": 0.45,
+  "max_defects_allowed": 0,
+  "critical_classes": [
+    "trinca",
+    "deformacao"
+  ],
+  "enabled_classes": [
+    "risco",
+    "trinca",
+    "amassado",
+    "deformacao",
+    "mancha",
+    "falha_acabamento"
+  ],
+  "min_sharpness": 25.0,
+  "min_brightness": 20.0,
+  "max_brightness": 240.0,
+  "min_width": 160,
+  "min_height": 120,
+  "duplicate_cooldown_sec": 1.5,
+  "auto_save_captures": true,
+  "enhance_contrast_clahe": false,
+  "denoise_image": false,
+  "station_name": "ESTAÇÃO QC-01",
+  "operator_name": "Supervisor QC"
+}

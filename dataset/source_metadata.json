@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "train/DEFEITO_MANCHA_01": "synthetic",
+    "train/REPROVADA_MANUAL_GEMINI_01": "synthetic",
+    "train/REPROVADA_MANUAL_GEMINI_02": "synthetic",
+    "train/REPROVADA_MANUAL_GEMINI_04": "synthetic",
+    "val/DEFEITO_ACABAMENTO_02": "synthetic",
+    "val/DEFEITO_TRINCA_03": "synthetic",
+    "train/peca_boa_3286": "real",
+    "train/peca_boa_3287": "real",
+    "train/peca_boa_3288": "real",
+    "val/peca_boa_captura_esp32_20261203": "real"
+  }
+}

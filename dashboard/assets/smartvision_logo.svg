@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 34" width="180" height="34">
+  <rect x="2" y="3" width="28" height="28" rx="6" fill="#00579D"/>
+  <path d="M9 12V9h3M20 9h3v3M9 22v3h3M20 25h3v-3" stroke="#38BDF8" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle cx="16" cy="17" r="4" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+  <text x="38" y="16" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#F1F5F9" letter-spacing="0.6">SMARTVISION</text>
+  <text x="38" y="28" font-family="Inter, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#38BDF8" letter-spacing="1.4">QUALITY CONTROL</text>
+</svg>

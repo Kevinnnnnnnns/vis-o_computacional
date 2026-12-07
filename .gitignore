@@ -1,0 +1,30 @@
+# Python e ambientes locais
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Configuração local / credenciais
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Dados gerados durante a operação
+captures/
+data/*.db
+data/*.db-*
+logs/*
+reports/*
+!logs/.gitkeep
+!reports/.gitkeep
+
+# Artefatos temporários de treino
+models/runs/
+models/training_status.json
+dataset/**/*.cache
+yolo11n.pt
+*.mp4
+*.avi

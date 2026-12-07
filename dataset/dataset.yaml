@@ -1,0 +1,12 @@
+path: dataset
+train: images/train
+val: images/val
+test: images/test
+nc: 6
+names:
+  0: risco
+  1: trinca
+  2: amassado
+  3: deformacao
+  4: mancha
+  5: falha_acabamento

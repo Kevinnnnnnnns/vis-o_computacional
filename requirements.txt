@@ -1,0 +1,21 @@
+# SMARTVISION QC - Dependências Python (testadas em Python 3.14)
+# Visão Computacional e IA
+ultralytics>=8.4.0,<9.0.0
+torch>=2.10.0
+torchvision>=0.25.0
+opencv-python>=4.10.0
+numpy>=2.0.0
+pillow>=11.0.0
+PyYAML>=6.0.0
+
+# Comunicação Hardware ESP32-CAM
+pyserial>=3.5
+
+# Interface Industrial e Gráficos
+streamlit>=1.50.0
+plotly>=6.0.0
+pandas>=2.2.0
+
+# Relatórios PDF e Testes
+reportlab>=4.4.0
+pytest>=8.0.0

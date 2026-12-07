@@ -1,0 +1,38 @@
+[
+  {
+    "name": "risco",
+    "label": "RISCO DETECTADO",
+    "description": "Riscos e arranhões superficiais na peça",
+    "color_hex": "#EF4444"
+  },
+  {
+    "name": "trinca",
+    "label": "TRINCA DETECTADA",
+    "description": "Trincas, fissuras ou rachaduras estruturais",
+    "color_hex": "#DC2626"
+  },
+  {
+    "name": "amassado",
+    "label": "AMASSADO DETECTADO",
+    "description": "Afundamentos ou amassados mecânicos",
+    "color_hex": "#F97316"
+  },
+  {
+    "name": "deformacao",
+    "label": "DEFORMAÇÃO DETECTADA",
+    "description": "Alteração geométrica ou empenamento da peça",
+    "color_hex": "#A855F7"
+  },
+  {
+    "name": "mancha",
+    "label": "MANCHA DETECTADA",
+    "description": "Manchas, oxidação ou contaminação superficial",
+    "color_hex": "#F59E0B"
+  },
+  {
+    "name": "falha_acabamento",
+    "label": "FALHA DE ACABAMENTO",
+    "description": "Rebarbas, pintura irregular ou falha superficial",
+    "color_hex": "#06B6D4"
+  }
+]
