@@ -61,8 +61,8 @@ with tab_qc:
             inference_imgsz = st.selectbox(
                 "Resolução de inferência do YOLO",
                 [640, 960, 1280],
-                index=[640, 960, 1280].index(settings.inference_imgsz)
-                if settings.inference_imgsz in (640, 960, 1280)
+                index=[640, 960, 1280].index(getattr(settings, "inference_imgsz", 960))
+                if getattr(settings, "inference_imgsz", 960) in (640, 960, 1280)
                 else 1,
                 help="960 ou 1280 podem localizar detalhes pequenos melhor em fotos nítidas, com maior uso de CPU/GPU.",
             )

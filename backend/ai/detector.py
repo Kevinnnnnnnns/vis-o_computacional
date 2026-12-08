@@ -358,7 +358,7 @@ class DefectDetector:
         try:
             preds = self._model.predict(
                 source=prepared,
-                imgsz=int(settings.inference_imgsz),
+                imgsz=int(getattr(settings, "inference_imgsz", 960)),
                 conf=max(0.05, float(settings.indeterminate_threshold)),
                 iou=float(settings.iou_threshold),
                 verbose=False,
