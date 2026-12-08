@@ -44,6 +44,9 @@ class CNCClient:
     def __init__(self, db: InspectionDatabase, config: dict[str, Any] | None = None):
         self.db = db
         self.config = config or get_cnc_config()
+        self.session = requests.Session()
+        # CNC está na LAN: não deixe variáveis HTTP_PROXY da estação desviar o tráfego local.
+        self.session.trust_env = False
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._api_check_at = 0.0
@@ -59,7 +62,7 @@ class CNCClient:
             return False, "Configure CNC_API_TOKEN no arquivo .env."
         url = urljoin(self.config["base_url"] + "/", "openapi.json")
         try:
-            response = requests.get(url, headers=self._headers(), timeout=self.config["timeout"])
+            response = self.session.get(url, headers=self._headers(), timeout=self.config["timeout"])
             response.raise_for_status()
             paths = response.json().get("paths", {})
             path = self.config["inspections_path"]
@@ -125,7 +128,7 @@ class CNCClient:
                 )
                 return
             op_url = urljoin(self.config["base_url"] + "/", self.config["active_op_path"].lstrip("/"))
-            response = requests.get(op_url, headers=headers, timeout=self.config["timeout"])
+            response = self.session.get(op_url, headers=headers, timeout=self.config["timeout"])
             if response.status_code in (401, 403):
                 self.db.update_cnc_outbox_item(inspection_id, "ERRO", error="Autenticação CNC recusada.", http_status=response.status_code)
                 return
@@ -148,7 +151,7 @@ class CNCClient:
         post_url = urljoin(self.config["base_url"] + "/", self.config["inspections_path"].lstrip("/"))
         headers.update({"Content-Type": "application/json", "Idempotency-Key": inspection_id})
         try:
-            result = requests.post(post_url, json=payload, headers=headers, timeout=self.config["timeout"])
+            result = self.session.post(post_url, json=payload, headers=headers, timeout=self.config["timeout"])
         except requests.RequestException as exc:
             delay = min(900, 2 ** min(attempts, 9))
             self.db.update_cnc_outbox_item(inspection_id, "PENDENTE", error=str(exc), op_id=op_id, retry_after_sec=delay)
