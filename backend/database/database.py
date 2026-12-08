@@ -78,11 +78,35 @@ class InspectionDatabase:
                         ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS cnc_outbox (
+                    inspection_id TEXT PRIMARY KEY,
+                    status TEXT NOT NULL DEFAULT 'AGUARDANDO_CONFIG',
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    next_attempt_at TEXT NOT NULL,
+                    op_id INTEGER,
+                    http_status INTEGER,
+                    last_error TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    sent_at TEXT,
+                    FOREIGN KEY (inspection_id)
+                        REFERENCES inspections(inspection_id)
+                        ON DELETE CASCADE
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_inspections_ts ON inspections(timestamp DESC);
                 CREATE INDEX IF NOT EXISTS idx_inspections_status ON inspections(overall_status);
                 CREATE INDEX IF NOT EXISTS idx_inspections_hash ON inspections(image_hash);
                 CREATE INDEX IF NOT EXISTS idx_detections_class ON detections(class_name);
+                CREATE INDEX IF NOT EXISTS idx_cnc_outbox_status_due
+                    ON cnc_outbox(status, next_attempt_at);
                 """
+            )
+            stale_before = (datetime.now() - timedelta(minutes=2)).strftime("%Y-%m-%d %H:%M:%S")
+            conn.execute(
+                "UPDATE cnc_outbox SET status='PENDENTE', updated_at=? "
+                "WHERE status='ENVIANDO' AND updated_at < ?",
+                (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), stale_before),
             )
 
     def has_recent_duplicate(self, image_hash: str, cooldown_sec: float = 2.0) -> bool:
@@ -113,13 +137,30 @@ class InspectionDatabase:
         with self._connect() as conn:
             conn.execute(
                 """
-                INSERT OR REPLACE INTO inspections (
+                INSERT INTO inspections (
                     inspection_id, timestamp, overall_status, decision_reason,
                     defect_count, defect_types_json, max_confidence, avg_confidence,
                     processing_time_ms, model_version, is_demo_mode, source,
                     image_hash, original_image_path, analyzed_image_path,
                     quality_json, error_message
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(inspection_id) DO UPDATE SET
+                    timestamp=excluded.timestamp,
+                    overall_status=excluded.overall_status,
+                    decision_reason=excluded.decision_reason,
+                    defect_count=excluded.defect_count,
+                    defect_types_json=excluded.defect_types_json,
+                    max_confidence=excluded.max_confidence,
+                    avg_confidence=excluded.avg_confidence,
+                    processing_time_ms=excluded.processing_time_ms,
+                    model_version=excluded.model_version,
+                    is_demo_mode=excluded.is_demo_mode,
+                    source=excluded.source,
+                    image_hash=excluded.image_hash,
+                    original_image_path=excluded.original_image_path,
+                    analyzed_image_path=excluded.analyzed_image_path,
+                    quality_json=excluded.quality_json,
+                    error_message=excluded.error_message
                 """,
                 (
                     data["inspection_id"],
@@ -174,7 +215,113 @@ class InspectionDatabase:
                     ),
                 )
 
+            if not data.get("is_demo_mode"):
+                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO cnc_outbox (
+                        inspection_id, status, attempts, next_attempt_at,
+                        created_at, updated_at
+                    ) VALUES (?, 'AGUARDANDO_CONFIG', 0, ?, ?, ?)
+                    """,
+                    (data["inspection_id"], now, now, now),
+                )
+
         return str(data["inspection_id"])
+
+    def claim_next_cnc_outbox_item(self) -> dict[str, Any] | None:
+        """Reserva atomicamente o próximo envio vencido para o worker CNC."""
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                """
+                SELECT inspection_id FROM cnc_outbox
+                WHERE status IN ('AGUARDANDO_CONFIG', 'AGUARDANDO_API', 'AGUARDANDO_OP', 'PENDENTE')
+                  AND next_attempt_at <= ?
+                ORDER BY created_at ASC
+                LIMIT 1
+                """,
+                (now,),
+            ).fetchone()
+            if row is None:
+                return None
+            inspection_id = str(row["inspection_id"])
+            conn.execute(
+                "UPDATE cnc_outbox SET status='ENVIANDO', attempts=attempts+1, updated_at=? "
+                "WHERE inspection_id=?",
+                (now, inspection_id),
+            )
+            return conn.execute(
+                "SELECT * FROM cnc_outbox WHERE inspection_id=?", (inspection_id,)
+            ).fetchone()
+
+    def update_cnc_outbox_item(
+        self,
+        inspection_id: str,
+        status: str,
+        *,
+        error: str = "",
+        http_status: int | None = None,
+        op_id: int | None = None,
+        retry_after_sec: int = 0,
+    ) -> None:
+        """Atualiza estado de transmissão sem alterar o histórico da inspeção."""
+        now_dt = datetime.now()
+        now = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+        next_attempt = (now_dt + timedelta(seconds=max(0, retry_after_sec))).strftime("%Y-%m-%d %H:%M:%S")
+        sent_at = now if status == "ENVIADA" else None
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE cnc_outbox
+                SET status=?, next_attempt_at=?, op_id=COALESCE(?, op_id),
+                    http_status=?, last_error=?, updated_at=?,
+                    sent_at=COALESCE(?, sent_at)
+                WHERE inspection_id=?
+                """,
+                (status, next_attempt, op_id, http_status, error[:1000], now, sent_at, inspection_id),
+            )
+
+    def get_cnc_outbox_summary(self) -> dict[str, Any]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT status, COUNT(*) AS total FROM cnc_outbox GROUP BY status"
+            ).fetchall()
+            latest = conn.execute(
+                "SELECT status, last_error, updated_at FROM cnc_outbox "
+                "WHERE last_error != '' ORDER BY updated_at DESC LIMIT 1"
+            ).fetchone()
+        counts = {str(row["status"]): int(row["total"]) for row in rows}
+        return {
+            "counts": counts,
+            "total": sum(counts.values()),
+            "latest_error": dict(latest) if latest else None,
+        }
+
+    def get_cnc_outbox_recent(self, limit: int = 20) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT q.inspection_id, q.status, q.attempts, q.op_id,
+                       q.http_status, q.last_error, q.created_at, q.updated_at, q.sent_at,
+                       i.overall_status, i.timestamp
+                FROM cnc_outbox q JOIN inspections i USING (inspection_id)
+                ORDER BY q.created_at DESC LIMIT ?
+                """,
+                (max(1, min(int(limit), 100)),),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def retry_cnc_errors(self) -> int:
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self._connect() as conn:
+            cursor = conn.execute(
+                "UPDATE cnc_outbox SET status='PENDENTE', next_attempt_at=?, "
+                "last_error='', http_status=NULL, updated_at=? WHERE status='ERRO'",
+                (now, now),
+            )
+        return int(cursor.rowcount)
 
     def _hydrate_row(self, row: sqlite3.Row, detections: list[dict[str, Any]]) -> dict[str, Any]:
         item = dict(row)

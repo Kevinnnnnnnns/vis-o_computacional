@@ -12,7 +12,8 @@ if str(ROOT_DIR) not in sys.path:
 import streamlit as st
 
 from config import APP_NAME, APP_VERSION
-from dashboard.components.state_manager import get_detector, get_serial_client
+from dashboard.components.state_manager import get_database, get_detector, get_serial_client
+from backend.integration.cnc_client import start_cnc_worker
 
 st.set_page_config(
     page_title=APP_NAME,
@@ -55,6 +56,9 @@ pages = [
 ]
 
 pg = st.navigation(pages)
+
+# Serviço auxiliar em background. Só inicia se integração + URL + token estiverem configurados.
+start_cnc_worker(get_database())
 
 with st.sidebar:
     serial_client = get_serial_client()

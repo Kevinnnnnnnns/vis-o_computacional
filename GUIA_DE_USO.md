@@ -123,3 +123,21 @@ Faça cópias de segurança dessas pastas antes de reinstalar ou mover o projeto
 | `Falha ao obter framebuffer da OV2640` | Confira encaixe/orientação do flat da câmera e alimentação estável; reinicie a placa. |
 | Resultado `INDETERMINADA` | Confira foco, iluminação e nitidez. Se não há modelo ativo, prepare o dataset e treine um modelo antes de usar inspeção real. |
 | Treinamento indisponível | Corrija os erros da auditoria, anote caixas de defeitos e adicione amostras de validação. |
+# Integração com o CNC Nuvem
+
+O SMARTVISION continua salvando as inspeções localmente no SQLite mesmo quando a API CNC está indisponível. Inspeções em modo demonstração não entram na fila de envio.
+
+## Configuração
+
+1. Copie `.env.example` para `.env` na pasta principal do projeto.
+2. Configure `CNC_API_TOKEN` com uma credencial de serviço fornecida pelo responsável pelo CNC. Não compartilhe nem versione esse token.
+3. Após o backend CNC publicar o endpoint `POST /api/v1/quality/inspections` com o contrato acordado, altere `CNC_INTEGRATION_ENABLED=true`.
+4. Reinicie o dashboard para carregar as variáveis. Em **Configurações e logs → Diagnóstico e logs**, use **Verificar API CNC** e acompanhe os estados da fila.
+
+O worker busca a OP ativa em `GET /api/v1/rfid/current`, associa seu identificador à inspeção e envia o mesmo `inspection_id` em novas tentativas. A OP obtida fica congelada para preservar a associação durante retries. Se a fila não conseguir obter a OP em até 60 segundos após a inspeção, o envio automático é bloqueado em `ERRO` para evitar associação potencialmente incorreta. Erros transitórios ficam pendentes com espera crescente; erros de validação/autorização aparecem em `ERRO` e podem ser liberados pelo botão de reenvio após corrigir a causa.
+
+## Situação do contrato
+
+O endpoint por inspeção descrito no documento de integração ainda precisa ser implementado/publicado pelo backend CNC. A API consultada oferece resultados agregados por OP, que não carregam `inspection_id` nem os defeitos e a confiança de cada peça. O SMARTVISION não usa esse endpoint agregado para transmitir inspeções individuais, pois isso poderia duplicar contagens e perder os detalhes. Até o endpoint por peça existir e o token ser configurado, os resultados reais ficam preservados localmente e a fila informa que aguarda configuração/API.
+
+O backend CNC deve aceitar o `inspection_id` como chave idempotente, validar `op_id` e a classificação e responder `200` ou `201` somente após persistir a inspeção. O suporte ao cabeçalho `Idempotency-Key` deve ser combinado com o responsável CNC.

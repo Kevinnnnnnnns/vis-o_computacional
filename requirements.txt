@@ -10,6 +10,8 @@ PyYAML>=6.0.0
 
 # Comunicação Hardware ESP32-CAM
 pyserial>=3.5
+requests>=2.32.0
+python-dotenv>=1.0.1
 
 # Interface Industrial e Gráficos
 streamlit>=1.50.0

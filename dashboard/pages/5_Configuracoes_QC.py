@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from backend.ai.dataset_manager import generate_dataset_yaml
+from backend.integration.cnc_client import CNCClient, get_cnc_config
 from config import (
     LOGS_DIR,
     QCSettings,
@@ -15,6 +16,7 @@ from config import (
     save_qc_settings,
 )
 from dashboard.components.state_manager import get_detector, get_serial_client
+from dashboard.components.state_manager import get_database
 from dashboard.components.ui_components import render_station_header
 
 settings = load_qc_settings()
@@ -163,6 +165,34 @@ with tab_diag:
 
     with st.expander("Detalhes da comunicação serial", icon=":material/terminal:"):
         st.json(diag)
+
+    st.subheader("Integração CNC Nuvem")
+    cnc_config = get_cnc_config()
+    cnc_db = get_database()
+    cnc_summary = cnc_db.get_cnc_outbox_summary()
+    counts = cnc_summary["counts"]
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Na fila local", sum(counts.get(s, 0) for s in ("AGUARDANDO_CONFIG", "AGUARDANDO_API", "AGUARDANDO_OP", "PENDENTE", "ENVIANDO")))
+    c2.metric("Transmitidas", counts.get("ENVIADA", 0))
+    c3.metric("Com erro", counts.get("ERRO", 0))
+    st.caption(f"Integração {'habilitada' if cnc_config['enabled'] else 'desabilitada'} · API: {cnc_config['base_url']} · Token {'configurado' if cnc_config['token'] else 'ausente'}")
+    st.info("O endpoint POST por inspeção indicado na documentação ainda precisa existir no CNC. A API atualmente disponível oferece resultados agregados por OP; o sistema não os usa para evitar contagem duplicada ou perda do detalhe por peça.")
+    if st.button("Verificar API CNC", icon=":material/lan:", key="cnc_preflight"):
+        ok, message = CNCClient(cnc_db, cnc_config).preflight()
+        (st.success if ok else st.warning)(message)
+    if counts.get("ERRO", 0) and st.button("Reenviar itens com erro", icon=":material/replay:", key="cnc_retry_errors"):
+        st.success(f"{cnc_db.retry_cnc_errors()} item(ns) liberado(s) para nova tentativa.")
+        st.rerun()
+    recent = cnc_db.get_cnc_outbox_recent(15)
+    if recent:
+        st.dataframe(
+            pd.DataFrame(recent),
+            width="stretch",
+            hide_index=True,
+            alt="Inspeções recentes e estado de envio para o CNC Nuvem",
+        )
+    else:
+        st.caption("Ainda não há inspeções reais na fila de integração.")
 
     log_file = LOGS_DIR / "smartvision_qc.log"
     if log_file.is_file():
