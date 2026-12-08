@@ -137,8 +137,9 @@ class QCSettings:
     """Critérios configuráveis de inspeção e qualidade."""
 
     confidence_threshold: float = 0.45
-    indeterminate_threshold: float = 0.25
+    indeterminate_threshold: float = 0.15
     iou_threshold: float = 0.45
+    inference_imgsz: int = 960
     max_defects_allowed: int = 0
     critical_classes: list[str] = field(default_factory=lambda: ["trinca", "deformacao"])
     enabled_classes: list[str] = field(

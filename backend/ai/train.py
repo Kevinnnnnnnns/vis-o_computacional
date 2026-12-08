@@ -233,6 +233,7 @@ def train_defect_model(
         training_data={
             "source_counts": source_counts,
             "real_test_defect_images": audit.get("real_test_defect_images", 0),
+            "imgsz": int(imgsz),
         },
         evaluation_status="experimental",
     )

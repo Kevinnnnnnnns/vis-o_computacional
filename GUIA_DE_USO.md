@@ -69,6 +69,8 @@ O computador desta instalação usa Ethernet, então o vídeo e a inspeção usa
 2. Conecte em COM5 a 921600 bps e, em **Ajustes**, aplique QQVGA, 0 ms e compressão 63.
 3. Clique em **Iniciar**. O painel mostra a taxa de quadros medida. Para a inspeção automática, prefira QVGA caso QQVGA não preserve detalhes suficientes.
 
+Para localizar defeitos pequenos, use **QVGA ou maior** na câmera e selecione **960** em **Configurações e logs → Resolução de inferência do YOLO**. A resolução 1280 pode usar mais CPU/GPU. Regiões tracejadas laranja na análise são apenas suspeitas abaixo do limiar de confirmação; confira-as manualmente e não as trate como reprovação confirmada.
+
 ## 5. Usar a inspeção
 
 - **Capturar:** obtém uma imagem da câmera; use a ação de inspecionar o frame quando quiser analisá-lo.
@@ -93,7 +95,7 @@ O modelo deste projeto detecta regiões de defeito. Por isso, marcar uma inspeç
 2. Acesse **Treinamento e IA → Dataset e anotações**.
 3. Envie imagens e escolha o conjunto `train`, `val` ou `test`.
 4. Informe a origem do lote como **Real fotografada**, **Sintética / gerada por IA** ou **Desconhecida**. A origem é salva em `dataset/source_metadata.json` e acompanha imagens aumentadas e divididas entre conjuntos.
-5. Para cada imagem defeituosa, desenhe uma caixa ao redor de cada defeito e selecione a classe correta. Para uma imagem boa, deixe a lista de caixas vazia.
+5. Para cada imagem defeituosa, desenhe uma caixa justa ao redor de cada defeito visível, sem incluir a peça inteira ou grandes áreas sem defeito, e selecione a classe correta. Use caixas separadas para defeitos separados. Para uma imagem boa, deixe a lista de caixas vazia.
 6. Confira a auditoria do dataset. O treino fica bloqueado até haver imagens separadas em `val`, incluindo ao menos uma imagem com defeito anotado. Separe também imagens reais para `test`; não use a mesma foto nem fotos quase idênticas em mais de um conjunto.
 7. Em **Treinamento e métricas**, escolha o modelo base, ajuste épocas e tamanho de lote e clique em **Iniciar treinamento**.
 8. Ao terminar, confira as métricas e, em **Versões de modelos**, confirme qual versão está ativa. Modelos treinados ficam marcados como experimentais; métricas com imagens sintéticas não são validação de produção.

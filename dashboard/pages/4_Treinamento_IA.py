@@ -282,7 +282,7 @@ with tab_train:
             )
             ver_name = st.text_input("Nome da versão (opcional)", placeholder="Ex: pecas_motor_v1")
             epochs = st.number_input("Épocas", min_value=1, max_value=300, value=30, step=5)
-            imgsz = st.selectbox("Resolução de entrada (imgsz)", [320, 416, 640], index=2)
+            imgsz = st.selectbox("Resolução de entrada (imgsz)", [640, 960, 1280], index=1)
             batch = st.selectbox("Batch size", [2, 4, 8, 16, 32], index=2)
             lr0 = st.number_input("Taxa de aprendizado (lr0)", min_value=0.0001, max_value=0.1, value=0.01, format="%.4f")
             patience = st.number_input("Early stopping patience", min_value=3, max_value=100, value=15)

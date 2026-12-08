@@ -358,6 +358,7 @@ class DefectDetector:
         try:
             preds = self._model.predict(
                 source=prepared,
+                imgsz=int(settings.inference_imgsz),
                 conf=max(0.05, float(settings.indeterminate_threshold)),
                 iou=float(settings.iou_threshold),
                 verbose=False,
@@ -427,7 +428,12 @@ class DefectDetector:
                         low_conf.append(det_item)
 
         overall_status, reason = classify_inspection(confirmed, low_conf, quality, settings)
-        analyzed = draw_inspection_annotations(image, confirmed, overall_status)
+        analyzed = draw_inspection_annotations(
+            image,
+            confirmed,
+            overall_status,
+            candidate_detections=low_conf,
+        )
 
         orig_path, anal_path = ("", "")
         if save_files and settings.auto_save_captures:

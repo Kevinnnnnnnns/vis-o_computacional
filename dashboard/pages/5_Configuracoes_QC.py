@@ -44,11 +44,12 @@ with tab_qc:
                 step=0.05,
             )
             indet_thr = st.slider(
-                "Limiar mínimo para zona indeterminada",
+                "Limiar mínimo para exibir zona suspeita",
                 min_value=0.05,
                 max_value=0.80,
                 value=float(settings.indeterminate_threshold),
                 step=0.05,
+                help="Um valor menor mostra mais regiões candidatas, inclusive possíveis falsos positivos. Só defeitos acima do limiar de confiança são confirmados.",
             )
             iou_thr = st.slider(
                 "IoU NMS (supressão de sobreposição)",
@@ -56,6 +57,14 @@ with tab_qc:
                 max_value=0.90,
                 value=float(settings.iou_threshold),
                 step=0.05,
+            )
+            inference_imgsz = st.selectbox(
+                "Resolução de inferência do YOLO",
+                [640, 960, 1280],
+                index=[640, 960, 1280].index(settings.inference_imgsz)
+                if settings.inference_imgsz in (640, 960, 1280)
+                else 1,
+                help="960 ou 1280 podem localizar detalhes pequenos melhor em fotos nítidas, com maior uso de CPU/GPU.",
             )
             max_defects = st.number_input(
                 "Máximo de defeitos permitidos por peça (0 = tolerância zero)",
@@ -86,6 +95,7 @@ with tab_qc:
                 confidence_threshold=float(conf_thr),
                 indeterminate_threshold=min(float(indet_thr), float(conf_thr)),
                 iou_threshold=float(iou_thr),
+                inference_imgsz=int(inference_imgsz),
                 max_defects_allowed=int(max_defects),
                 critical_classes=critical_classes,
                 enabled_classes=enabled_classes,

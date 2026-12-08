@@ -1,7 +1,8 @@
 {
   "confidence_threshold": 0.45,
-  "indeterminate_threshold": 0.25,
+  "indeterminate_threshold": 0.15,
   "iou_threshold": 0.45,
+  "inference_imgsz": 960,
   "max_defects_allowed": 0,
   "critical_classes": [
     "trinca",

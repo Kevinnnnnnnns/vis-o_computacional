@@ -201,12 +201,14 @@ def draw_inspection_annotations(
     detections: list[dict[str, Any]],
     overall_status: str,
     include_status_banner: bool = True,
+    candidate_detections: list[dict[str, Any]] | None = None,
 ) -> np.ndarray:
-    """Desenha bounding boxes, destaque translúcido, etiquetas e selo de resultado."""
+    """Desenha defeitos confirmados e regiões suspeitas com estilos distintos."""
     annotated = image.copy()
     overlay = image.copy()
     h, w = annotated.shape[:2]
     class_meta = get_class_metadata_map()
+    candidate_detections = candidate_detections or []
 
     scale = max(0.45, min(1.0, w / 900.0))
     box_thickness = max(2, int(round(2.5 * scale)))
@@ -272,7 +274,41 @@ def draw_inspection_annotations(
             cv2.LINE_AA,
         )
 
-    # 3. Tarja discreta de status industrial no topo da imagem analisada
+    # 3. Regiões abaixo da confiança de confirmação continuam visíveis como suspeitas.
+    suspect_color = (0, 165, 255)  # laranja em BGR
+    for det in candidate_detections:
+        x1, y1, x2, y2 = [int(round(v)) for v in det["bbox_xyxy"]]
+        x1, y1 = max(0, x1), max(0, y1)
+        x2, y2 = min(w - 1, x2), min(h - 1, y2)
+        if x2 <= x1 or y2 <= y1:
+            continue
+        for yy in (y1, y2):
+            for start in range(x1, x2, 16):
+                cv2.line(annotated, (start, yy), (min(start + 8, x2), yy), suspect_color, box_thickness)
+        for xx in (x1, x2):
+            for start in range(y1, y2, 16):
+                cv2.line(annotated, (xx, start), (xx, min(start + 8, y2)), suspect_color, box_thickness)
+
+        conf_pct = float(det.get("confidence", 0.0)) * 100.0
+        class_name = str(det.get("class_name", "defeito")).replace("_", " ").upper()
+        label_text = f"SUSPEITA: {class_name} {conf_pct:.0f}%"
+        (tw, th), baseline = cv2.getTextSize(label_text, font, font_scale, font_thickness)
+        label_y2 = max(th + 10, y1 - 4)
+        label_y1 = label_y2 - th - 8
+        label_x1 = max(0, min(x1, w - tw - 12))
+        cv2.rectangle(annotated, (label_x1, label_y1), (min(w - 1, label_x1 + tw + 12), label_y2), suspect_color, -1)
+        cv2.putText(
+            annotated,
+            label_text,
+            (label_x1 + 6, label_y2 - 5 - baseline // 2),
+            font,
+            font_scale,
+            (20, 24, 32),
+            font_thickness,
+            cv2.LINE_AA,
+        )
+
+    # 4. Tarja discreta de status industrial no topo da imagem analisada
     if include_status_banner:
         status_hex = {
             STATUS_APPROVED: INDUSTRIAL_COLORS["approved"],
@@ -282,6 +318,8 @@ def draw_inspection_annotations(
         status_bgr = hex_to_bgr(status_hex)
 
         banner_text = f"SMARTVISION QC | {overall_status} | DEFEITOS: {len(detections)}"
+        if candidate_detections:
+            banner_text += f" | SUSPEITAS: {len(candidate_detections)}"
         b_scale = max(0.45, 0.55 * scale)
         (btw, bth), _ = cv2.getTextSize(banner_text, font, b_scale, font_thickness)
         bx1, by1 = 10, 10
