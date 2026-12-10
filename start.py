@@ -159,6 +159,8 @@ def main() -> int:
         str(app_path),
         "--server.port",
         str(args.port),
+        "--server.address",
+        "127.0.0.1",
         "--server.headless",
         "true",
     ]

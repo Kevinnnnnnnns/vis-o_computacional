@@ -141,3 +141,14 @@ O worker busca a OP ativa em `GET /api/v1/rfid/current`, associa seu identificad
 O endpoint por inspeção descrito no documento de integração ainda precisa ser implementado/publicado pelo backend CNC. A API consultada oferece resultados agregados por OP, que não carregam `inspection_id` nem os defeitos e a confiança de cada peça. O SMARTVISION não usa esse endpoint agregado para transmitir inspeções individuais, pois isso poderia duplicar contagens e perder os detalhes. Até o endpoint por peça existir e o token ser configurado, os resultados reais ficam preservados localmente e a fila informa que aguarda configuração/API.
 
 O backend CNC deve aceitar o `inspection_id` como chave idempotente, validar `op_id` e a classificação e responder `200` ou `201` somente após persistir a inspeção. O suporte ao cabeçalho `Idempotency-Key` deve ser combinado com o responsável CNC.
+
+## Acessar o dashboard de outro computador
+
+A ESP32-CAM está conectada por USB/COM ao PC que executa o SMARTVISION. Por isso, o dashboard e o banco precisam continuar rodando nesse PC; hospedar somente o Streamlit na nuvem isolaria o sistema da câmera e do histórico local. O `start.py` agora mantém o servidor acessível apenas em `localhost`, e o Tailscale Serve fornece HTTPS apenas aos dispositivos autorizados no seu tailnet.
+
+1. Instale o Tailscale no PC da câmera e nos computadores que terão acesso, pelo site oficial, e entre na mesma rede/conta Tailscale.
+2. No PC da câmera, inicie o SMARTVISION normalmente com `iniciar_smartvision.bat` e deixe-o aberto.
+3. Execute `acesso_remoto_tailscale.bat`. Se solicitado, autorize HTTPS para o tailnet. O comando mostrará o endereço privado `https://...ts.net`.
+4. Em outro PC conectado à mesma rede Tailscale, abra esse endereço no navegador.
+
+O PC da câmera precisa permanecer ligado, conectado à internet e com o dashboard aberto. O endereço só funciona para dispositivos autorizados no tailnet; não use Tailscale Funnel para expor este dashboard publicamente enquanto o aplicativo não tiver autenticação própria. Para encerrar o compartilhamento, rode `tailscale serve reset`.
